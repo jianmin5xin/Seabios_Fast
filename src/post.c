@@ -135,6 +135,23 @@ device_hardware_setup(void)
 }
 
 static void
+fixed_rom_device_hardware_setup(void)
+{
+    if (CONFIG_FIXED_ROM_BOOT_INIT_USB)
+        usb_setup();
+    if (CONFIG_FIXED_ROM_BOOT_INIT_PS2)
+        ps2port_setup();
+    if (CONFIG_FIXED_ROM_BOOT_INIT_BLOCK)
+        block_setup();
+    if (CONFIG_FIXED_ROM_BOOT_INIT_LPT)
+        lpt_setup();
+    if (CONFIG_FIXED_ROM_BOOT_INIT_SERIAL)
+        serial_setup();
+    if (CONFIG_FIXED_ROM_BOOT_INIT_CBFS_PAYLOAD)
+        cbfs_payload_setup();
+}
+
+static void
 platform_hardware_setup(void)
 {
     // Make sure legacy DMA isn't running.
@@ -181,10 +198,45 @@ prepareboot(void)
 static void
 fixed_rom_prepareboot(void)
 {
+    if (CONFIG_FIXED_ROM_BOOT_FINALIZE_DEVICES) {
+        prepareboot();
+        return;
+    }
+
     HaveRunPost = 2;
 
     // Setup bios checksum.
     BiosChecksum -= checksum((u8*)BUILD_BIOS_ADDR, BUILD_BIOS_SIZE);
+}
+
+static void __noreturn
+fixed_rom_component_post(void)
+{
+    dprintf(1, "fixed-rom-boot: componentized POST path\n");
+
+    if (CONFIG_FIXED_ROM_BOOT_INIT_PLATFORM)
+        platform_hardware_setup();
+
+    fixed_rom_device_hardware_setup();
+    wait_threads();
+
+    if (CONFIG_FIXED_ROM_BOOT_INIT_VGA) {
+        vgarom_setup();
+        sercon_setup();
+        enable_vga_console();
+    }
+
+    if (CONFIG_FIXED_ROM_BOOT_RUN_OPTIONROMS)
+        optionrom_setup();
+
+    if (CONFIG_FIXED_ROM_BOOT_RUN_BOOTMENU)
+        interactive_bootmenu();
+
+    fixed_rom_prepareboot();
+    make_bios_readonly();
+    startBoot();
+    for (;;)
+        ;
 }
 
 // Begin the boot process by invoking an int0x19 in 16bit mode.
@@ -208,12 +260,8 @@ maininit(void)
     // Initialize internal interfaces.
     interface_init();
 
-    if (CONFIG_FIXED_ROM_BOOT_MINIMAL_POST) {
-        dprintf(1, "fixed-rom-boot: minimal POST path\n");
-        fixed_rom_prepareboot();
-        make_bios_readonly();
-        startBoot();
-    }
+    if (CONFIG_FIXED_ROM_BOOT_COMPONENT_POST)
+        fixed_rom_component_post();
 
     // Setup platform devices.
     platform_hardware_setup();

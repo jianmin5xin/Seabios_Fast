@@ -99,14 +99,94 @@ endchoice
             0x7c00 when FIXED_ROM_BOOT is enabled.  Avoid 0xc0000 in typical
             QEMU PC setups because it is commonly used by the VGA option ROM.
 
-    config FIXED_ROM_BOOT_MINIMAL_POST
+    config FIXED_ROM_BOOT_COMPONENT_POST
         depends on FIXED_ROM_BOOT
-        bool "Minimal POST for fixed ROM boot"
+        bool "Componentized POST for fixed ROM boot"
         default y
         help
-            Perform only the core interface/platform setup needed for this
-            experiment and skip SeaBIOS device initialization, option ROM
-            dispatch, and interactive boot menu setup.
+            Use a teaching-oriented POST path where individual hardware and
+            firmware initialization stages can be enabled or disabled below.
+
+    config FIXED_ROM_BOOT_INIT_PLATFORM
+        depends on FIXED_ROM_BOOT_COMPONENT_POST
+        bool "Fixed ROM boot: initialize base platform hardware"
+        default n
+        help
+            Run SeaBIOS platform_hardware_setup().  This includes DMA, PIC,
+            threading, math coprocessor setup, QEMU/coreboot platform setup,
+            timers, clock, and TPM setup.
+
+    config FIXED_ROM_BOOT_INIT_USB
+        depends on FIXED_ROM_BOOT_COMPONENT_POST
+        bool "Fixed ROM boot: initialize USB"
+        default n
+        help
+            Run usb_setup().
+
+    config FIXED_ROM_BOOT_INIT_PS2
+        depends on FIXED_ROM_BOOT_COMPONENT_POST
+        bool "Fixed ROM boot: initialize PS/2 keyboard and mouse controller"
+        default n
+        help
+            Run ps2port_setup().
+
+    config FIXED_ROM_BOOT_INIT_BLOCK
+        depends on FIXED_ROM_BOOT_COMPONENT_POST
+        bool "Fixed ROM boot: initialize block devices"
+        default n
+        help
+            Run block_setup(), which discovers BIOS disk devices.
+
+    config FIXED_ROM_BOOT_INIT_LPT
+        depends on FIXED_ROM_BOOT_COMPONENT_POST
+        bool "Fixed ROM boot: initialize parallel port"
+        default n
+        help
+            Run lpt_setup().
+
+    config FIXED_ROM_BOOT_INIT_SERIAL
+        depends on FIXED_ROM_BOOT_COMPONENT_POST
+        bool "Fixed ROM boot: initialize serial port"
+        default n
+        help
+            Run serial_setup().
+
+    config FIXED_ROM_BOOT_INIT_CBFS_PAYLOAD
+        depends on FIXED_ROM_BOOT_COMPONENT_POST
+        bool "Fixed ROM boot: initialize CBFS payload"
+        default n
+        help
+            Run cbfs_payload_setup().
+
+    config FIXED_ROM_BOOT_INIT_VGA
+        depends on FIXED_ROM_BOOT_COMPONENT_POST
+        bool "Fixed ROM boot: initialize VGA console"
+        default n
+        help
+            Run vgarom_setup(), sercon_setup(), and enable_vga_console().
+
+    config FIXED_ROM_BOOT_RUN_OPTIONROMS
+        depends on FIXED_ROM_BOOT_COMPONENT_POST
+        bool "Fixed ROM boot: run option ROMs"
+        default n
+        help
+            Run optionrom_setup().
+
+    config FIXED_ROM_BOOT_RUN_BOOTMENU
+        depends on FIXED_ROM_BOOT_COMPONENT_POST
+        bool "Fixed ROM boot: run interactive boot menu"
+        default n
+        help
+            Run interactive_bootmenu().
+
+    config FIXED_ROM_BOOT_FINALIZE_DEVICES
+        depends on FIXED_ROM_BOOT_COMPONENT_POST
+        bool "Fixed ROM boot: finalize standard boot device structures"
+        default n
+        help
+            Run the normal prepareboot() path instead of the trimmed fixed ROM
+            preparation.  Enable this when experimenting with a more complete
+            OS boot that expects SeaBIOS boot device structures.
 
     config COREBOOT_FLASH
         depends on COREBOOT
