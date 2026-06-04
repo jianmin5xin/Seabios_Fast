@@ -178,6 +178,15 @@ prepareboot(void)
     BiosChecksum -= checksum((u8*)BUILD_BIOS_ADDR, BUILD_BIOS_SIZE);
 }
 
+static void
+fixed_rom_prepareboot(void)
+{
+    HaveRunPost = 2;
+
+    // Setup bios checksum.
+    BiosChecksum -= checksum((u8*)BUILD_BIOS_ADDR, BUILD_BIOS_SIZE);
+}
+
 // Begin the boot process by invoking an int0x19 in 16bit mode.
 void VISIBLE32FLAT
 startBoot(void)
@@ -199,15 +208,15 @@ maininit(void)
     // Initialize internal interfaces.
     interface_init();
 
-    // Setup platform devices.
-    platform_hardware_setup();
-
     if (CONFIG_FIXED_ROM_BOOT_MINIMAL_POST) {
         dprintf(1, "fixed-rom-boot: minimal POST path\n");
-        prepareboot();
+        fixed_rom_prepareboot();
         make_bios_readonly();
         startBoot();
     }
+
+    // Setup platform devices.
+    platform_hardware_setup();
 
     // Start hardware initialization (if threads allowed during optionroms)
     if (threads_during_optionroms())

@@ -883,6 +883,7 @@ boot_fixed_rom(void)
 {
     u32 src = CONFIG_FIXED_ROM_BOOT_ADDR;
 
+    dprintf(1, "Copy fixed ROM payload from %08x to 0000:7c00\n", src);
     printf("Booting fixed ROM payload from %08x to 0000:7c00...\n", src);
     memcpy(MAKE_FLATPTR(0, 0x7c00), (void*)src, 512);
 

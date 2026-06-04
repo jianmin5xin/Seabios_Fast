@@ -22,9 +22,11 @@ CONFIG_FIXED_ROM_BOOT_MINIMAL_POST=y
 payload.  The default is `0x000d0000`; avoid `0x000c0000` on normal QEMU PC
 machines because it is commonly used by the VGA option ROM.
 
-`CONFIG_FIXED_ROM_BOOT_MINIMAL_POST` skips SeaBIOS device initialization,
-option ROM dispatch, and the interactive boot menu.  This assumes the payload is
-already visible at `CONFIG_FIXED_ROM_BOOT_ADDR`.
+`CONFIG_FIXED_ROM_BOOT_MINIMAL_POST` enters the fixed boot path immediately
+after SeaBIOS interface initialization.  It skips platform hardware setup, PCI
+probing, device initialization, option ROM dispatch, boot device preparation,
+and the interactive boot menu.  This assumes the payload is already visible at
+`CONFIG_FIXED_ROM_BOOT_ADDR`.
 
 ## Build
 
@@ -47,7 +49,9 @@ out/bios.bin
 The fixed path prints:
 
 ```text
-Booting fixed ROM payload from 000d0000 to 0000:7c00...
+fixed-rom-boot: minimal POST path
+enter handle_19:
+Copy fixed ROM payload from 00090000 to 0000:7c00
 Booting from 0000:7c00
 ```
 
