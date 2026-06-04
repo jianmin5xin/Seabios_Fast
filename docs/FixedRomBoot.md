@@ -15,12 +15,40 @@ Enable:
 ```text
 CONFIG_FIXED_ROM_BOOT=y
 CONFIG_FIXED_ROM_BOOT_ADDR=0x000d0000
+CONFIG_FIXED_ROM_BOOTINFO=y
+CONFIG_FIXED_ROM_BOOTINFO_ADDR=0x00008000
+CONFIG_FIXED_ROM_PLATFORM_PROFILE_ADDR=0x00091000
 CONFIG_FIXED_ROM_BOOT_COMPONENT_POST=y
 ```
 
 `CONFIG_FIXED_ROM_BOOT_ADDR` is the physical address containing the 512-byte
 payload.  The default is `0x000d0000`; avoid `0x000c0000` on normal QEMU PC
 machines because it is commonly used by the VGA option ROM.
+
+`CONFIG_FIXED_ROM_BOOTINFO` publishes a small table before the jump to
+`0000:7c00`.  The default address is `0x8000`.
+
+The current BootInfo layout is:
+
+```c
+struct fixed_rom_bootinfo {
+    uint32_t magic;                 /* "BWI1" */
+    uint16_t version;               /* 1 */
+    uint16_t size;                  /* sizeof(struct fixed_rom_bootinfo) */
+    uint32_t flags;                 /* enabled POST component bitmap */
+    uint32_t payload_src;           /* fixed payload source address */
+    uint32_t payload_dst;           /* usually 0x7c00 */
+    uint32_t payload_size;          /* usually 512 */
+    uint32_t platform_profile_addr; /* reserved frozen profile address */
+    uint32_t platform_profile_size; /* 0 until profile blobs are added */
+    uint32_t reserved[8];
+};
+```
+
+`CONFIG_FIXED_ROM_PLATFORM_PROFILE_ADDR` reserves a stable address for a future
+frozen platform profile blob.  The BootInfo table records that address so later
+boot stages have one place to look once the profile grows beyond the compact
+BootInfo header.
 
 `CONFIG_FIXED_ROM_BOOT` is the master switch.  When it is disabled, SeaBIOS uses
 its normal boot path.
@@ -71,6 +99,7 @@ The fixed path prints:
 ```text
 fixed-rom-boot: componentized POST path
 enter handle_19:
+Publish fixed ROM BootInfo at 00008000 flags=00000001
 Copy fixed ROM payload from 00090000 to 0000:7c00
 Booting from 0000:7c00
 ```

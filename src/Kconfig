@@ -99,6 +99,31 @@ endchoice
             0x7c00 when FIXED_ROM_BOOT is enabled.  Avoid 0xc0000 in typical
             QEMU PC setups because it is commonly used by the VGA option ROM.
 
+    config FIXED_ROM_BOOTINFO
+        depends on FIXED_ROM_BOOT
+        bool "Fixed ROM boot: publish BootInfo table"
+        default y
+        help
+            Publish a small teaching-oriented BootInfo table before jumping to
+            0x7c00.  This lets the boot loader or kernel inspect the frozen
+            platform profile without relying on a full hardware scan.
+
+    config FIXED_ROM_BOOTINFO_ADDR
+        depends on FIXED_ROM_BOOTINFO
+        hex "Fixed ROM BootInfo physical address"
+        default 0x00008000
+        help
+            Physical address where the BootInfo table is written.
+
+    config FIXED_ROM_PLATFORM_PROFILE_ADDR
+        depends on FIXED_ROM_BOOTINFO
+        hex "Fixed platform profile physical address"
+        default 0x00091000
+        help
+            Optional physical address reserved for a future frozen platform
+            profile blob.  The BootInfo table records this address so later
+            boot stages have one stable place to look.
+
     config FIXED_ROM_BOOT_COMPONENT_POST
         depends on FIXED_ROM_BOOT
         bool "Componentized POST for fixed ROM boot"

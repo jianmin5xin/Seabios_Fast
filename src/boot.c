@@ -877,15 +877,102 @@ call_boot_entry(struct segoff_s bootsegip, u8 bootdrv)
     farcall16(&br);
 }
 
+#define FIXED_ROM_BOOTINFO_MAGIC 0x31495742 // "BWI1" in little endian
+#define FIXED_ROM_BOOTINFO_VERSION 1
+
+#define FIXED_ROM_FLAG_COMPONENT_POST    (1 << 0)
+#define FIXED_ROM_FLAG_INIT_PLATFORM     (1 << 1)
+#define FIXED_ROM_FLAG_INIT_USB          (1 << 2)
+#define FIXED_ROM_FLAG_INIT_PS2          (1 << 3)
+#define FIXED_ROM_FLAG_INIT_BLOCK        (1 << 4)
+#define FIXED_ROM_FLAG_INIT_LPT          (1 << 5)
+#define FIXED_ROM_FLAG_INIT_SERIAL       (1 << 6)
+#define FIXED_ROM_FLAG_INIT_CBFS_PAYLOAD (1 << 7)
+#define FIXED_ROM_FLAG_INIT_VGA          (1 << 8)
+#define FIXED_ROM_FLAG_RUN_OPTIONROMS    (1 << 9)
+#define FIXED_ROM_FLAG_RUN_BOOTMENU      (1 << 10)
+#define FIXED_ROM_FLAG_FINALIZE_DEVICES  (1 << 11)
+
+struct fixed_rom_bootinfo {
+    u32 magic;
+    u16 version;
+    u16 size;
+    u32 flags;
+    u32 payload_src;
+    u32 payload_dst;
+    u32 payload_size;
+    u32 platform_profile_addr;
+    u32 platform_profile_size;
+    u32 reserved[8];
+};
+
+static u32
+fixed_rom_bootinfo_flags(void)
+{
+    u32 flags = 0;
+
+    if (CONFIG_FIXED_ROM_BOOT_COMPONENT_POST)
+        flags |= FIXED_ROM_FLAG_COMPONENT_POST;
+    if (CONFIG_FIXED_ROM_BOOT_INIT_PLATFORM)
+        flags |= FIXED_ROM_FLAG_INIT_PLATFORM;
+    if (CONFIG_FIXED_ROM_BOOT_INIT_USB)
+        flags |= FIXED_ROM_FLAG_INIT_USB;
+    if (CONFIG_FIXED_ROM_BOOT_INIT_PS2)
+        flags |= FIXED_ROM_FLAG_INIT_PS2;
+    if (CONFIG_FIXED_ROM_BOOT_INIT_BLOCK)
+        flags |= FIXED_ROM_FLAG_INIT_BLOCK;
+    if (CONFIG_FIXED_ROM_BOOT_INIT_LPT)
+        flags |= FIXED_ROM_FLAG_INIT_LPT;
+    if (CONFIG_FIXED_ROM_BOOT_INIT_SERIAL)
+        flags |= FIXED_ROM_FLAG_INIT_SERIAL;
+    if (CONFIG_FIXED_ROM_BOOT_INIT_CBFS_PAYLOAD)
+        flags |= FIXED_ROM_FLAG_INIT_CBFS_PAYLOAD;
+    if (CONFIG_FIXED_ROM_BOOT_INIT_VGA)
+        flags |= FIXED_ROM_FLAG_INIT_VGA;
+    if (CONFIG_FIXED_ROM_BOOT_RUN_OPTIONROMS)
+        flags |= FIXED_ROM_FLAG_RUN_OPTIONROMS;
+    if (CONFIG_FIXED_ROM_BOOT_RUN_BOOTMENU)
+        flags |= FIXED_ROM_FLAG_RUN_BOOTMENU;
+    if (CONFIG_FIXED_ROM_BOOT_FINALIZE_DEVICES)
+        flags |= FIXED_ROM_FLAG_FINALIZE_DEVICES;
+
+    return flags;
+}
+
+static void
+publish_fixed_rom_bootinfo(u32 payload_src, u32 payload_dst, u32 payload_size)
+{
+    if (!CONFIG_FIXED_ROM_BOOTINFO)
+        return;
+
+    struct fixed_rom_bootinfo *bi = (void*)CONFIG_FIXED_ROM_BOOTINFO_ADDR;
+    memset(bi, 0, sizeof(*bi));
+    bi->magic = FIXED_ROM_BOOTINFO_MAGIC;
+    bi->version = FIXED_ROM_BOOTINFO_VERSION;
+    bi->size = sizeof(*bi);
+    bi->flags = fixed_rom_bootinfo_flags();
+    bi->payload_src = payload_src;
+    bi->payload_dst = payload_dst;
+    bi->payload_size = payload_size;
+    bi->platform_profile_addr = CONFIG_FIXED_ROM_PLATFORM_PROFILE_ADDR;
+    bi->platform_profile_size = 0;
+
+    dprintf(1, "Publish fixed ROM BootInfo at %08x flags=%08x\n",
+            CONFIG_FIXED_ROM_BOOTINFO_ADDR, bi->flags);
+}
+
 // Educational boot path: copy a fixed ROM payload to 0x7c00 and jump to it.
 static void
 boot_fixed_rom(void)
 {
     u32 src = CONFIG_FIXED_ROM_BOOT_ADDR;
+    u32 dst = 0x7c00;
+    u32 size = 512;
 
+    publish_fixed_rom_bootinfo(src, dst, size);
     dprintf(1, "Copy fixed ROM payload from %08x to 0000:7c00\n", src);
     printf("Booting fixed ROM payload from %08x to 0000:7c00...\n", src);
-    memcpy(MAKE_FLATPTR(0, 0x7c00), (void*)src, 512);
+    memcpy((void*)dst, (void*)src, size);
 
     call_boot_entry(SEGOFF(0, 0x7c00), 0);
 }
