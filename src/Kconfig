@@ -80,6 +80,34 @@ endchoice
             Support overriding bios (logical) geometry of boot devices via the
             fw_cfg/CBFS "bios-geometry" file.
 
+    config FIXED_ROM_BOOT
+        depends on BOOT
+        bool "Educational fixed ROM boot path"
+        default n
+        help
+            Skip the normal BIOS boot device walk and instead copy a fixed
+            512-byte payload from a configured physical ROM address to 0x7c00,
+            then jump directly to 0000:7c00.  This is intended for teaching
+            the handoff from firmware to a first-stage boot loader.
+
+    config FIXED_ROM_BOOT_ADDR
+        depends on FIXED_ROM_BOOT
+        hex "Fixed ROM payload physical address"
+        default 0x000d0000
+        help
+            Physical address containing the 512-byte payload to copy to
+            0x7c00 when FIXED_ROM_BOOT is enabled.  Avoid 0xc0000 in typical
+            QEMU PC setups because it is commonly used by the VGA option ROM.
+
+    config FIXED_ROM_BOOT_MINIMAL_POST
+        depends on FIXED_ROM_BOOT
+        bool "Minimal POST for fixed ROM boot"
+        default y
+        help
+            Perform only the core interface/platform setup needed for this
+            experiment and skip SeaBIOS device initialization, option ROM
+            dispatch, and interactive boot menu setup.
+
     config COREBOOT_FLASH
         depends on COREBOOT
         bool "coreboot CBFS support"

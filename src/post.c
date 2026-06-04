@@ -202,6 +202,13 @@ maininit(void)
     // Setup platform devices.
     platform_hardware_setup();
 
+    if (CONFIG_FIXED_ROM_BOOT_MINIMAL_POST) {
+        dprintf(1, "fixed-rom-boot: minimal POST path\n");
+        prepareboot();
+        make_bios_readonly();
+        startBoot();
+    }
+
     // Start hardware initialization (if threads allowed during optionroms)
     if (threads_during_optionroms())
         device_hardware_setup();

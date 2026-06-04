@@ -877,6 +877,18 @@ call_boot_entry(struct segoff_s bootsegip, u8 bootdrv)
     farcall16(&br);
 }
 
+// Educational boot path: copy a fixed ROM payload to 0x7c00 and jump to it.
+static void
+boot_fixed_rom(void)
+{
+    u32 src = CONFIG_FIXED_ROM_BOOT_ADDR;
+
+    printf("Booting fixed ROM payload from %08x to 0000:7c00...\n", src);
+    memcpy(MAKE_FLATPTR(0, 0x7c00), (void*)src, 512);
+
+    call_boot_entry(SEGOFF(0, 0x7c00), 0);
+}
+
 // Boot from a disk (either floppy or harddrive)
 static void
 boot_disk(u8 bootdrv, int checksig)
@@ -988,6 +1000,11 @@ do_boot(int seq_nr)
 {
     if (! CONFIG_BOOT)
         panic("Boot support not compiled in.\n");
+
+    if (CONFIG_FIXED_ROM_BOOT) {
+        boot_fixed_rom();
+        return;
+    }
 
     if (seq_nr >= BEVCount)
         boot_fail();
